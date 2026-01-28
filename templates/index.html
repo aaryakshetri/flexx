@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Briefings</title>
+<style>
+  :root {
+    --bg: #fafaf8;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #666;
+    --border: #e5e3dd;
+    --accent: #2d5f3f;
+    --accent-light: #eaf3ed;
+    --error: #b23a3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    margin: 0;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  header { margin-bottom: 2rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+  .tagline { color: var(--muted); font-size: 0.9rem; margin: 0; }
+  .disclaimer {
+    background: var(--accent-light);
+    border-left: 3px solid var(--accent);
+    padding: 0.6rem 0.9rem;
+    font-size: 0.85rem;
+    margin: 1rem 0 1.5rem;
+    border-radius: 3px;
+  }
+  .search-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+  input[type=text] {
+    flex: 1;
+    padding: 0.7rem 0.9rem;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--card);
+    font-family: inherit;
+  }
+  input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button {
+    padding: 0.7rem 1.2rem;
+    font-size: 1rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover:not(:disabled) { background: #234a31; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 1.5rem; }
+  .hint code {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .hint code:hover { background: var(--accent-light); }
+  .loading {
+    color: var(--muted);
+    font-style: italic;
+    padding: 1rem 0;
+  }
+  .loading::after {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    margin-left: 4px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 0%,100% {opacity:0.3} 50% {opacity:1} }
+  .error {
+    background: #fdf2f2;
+    border-left: 3px solid var(--error);
+    color: var(--error);
+    padding: 0.7rem 1rem;
+    border-radius: 3px;
+    margin: 1rem 0;
+  }
+  .briefing {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .briefing h2 { margin: 0 0 0.25rem; font-size: 1.3rem; }
+  .briefing .filing-info { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+  .briefing section { margin-top: 1.5rem; }
+  .briefing section:first-of-type { margin-top: 0; }
+  .briefing h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+  }
+  .briefing .content {
+    white-space: pre-wrap;
+    font-size: 0.95rem;
+  }
+  .qa {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .qa h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+  .suggestions button {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    border-radius: 16px;
+  }
+  .suggestions button:hover { background: var(--accent-light); }
+  .answer {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: var(--accent-light);
+    border-radius: 4px;
+    white-space: pre-wrap;
+    font-size: 0.95rem;
+  }
+  details.sources {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  details.sources summary { cursor: pointer; user-select: none; }
+  .source-item {
+    margin-top: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--bg);
+    border-left: 2px solid var(--border);
+    border-radius: 2px;
+  }
+  .source-item .tag {
+    display: inline-block;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    margin-bottom: 0.3rem;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📊 Stock Briefings</h1>
+    <p class="tagline">Beginner-friendly summaries of SEC 10-K filings</p>
+  </header>
+
+  <div class="disclaimer">
+    <strong>Educational tool.</strong> Not financial advice. Not affiliated with any
+    company or broker. All information comes from public SEC filings.
+  </div>
+
+  <div class="search-row">
+    <input type="text" id="ticker" placeholder="Enter a ticker (e.g. AAPL)" autofocus>
+    <button id="go-btn" onclick="loadBriefing()">Go</button>
+  </div>
+  <p class="hint">
+    Try:
+    <code onclick="tryTicker('AAPL')">AAPL</code>
+    <code onclick="tryTicker('NVDA')">NVDA</code>
+    <code onclick="tryTicker('COST')">COST</code>
+    <code onclick="tryTicker('DIS')">DIS</code>
+    <code onclick="tryTicker('JPM')">JPM</code>
+  </p>
+
+  <div id="status"></div>
+  <div id="briefing-container"></div>
+  <div id="qa-container"></div>
+</div>
+
+<script>
+  let currentTicker = null;
+
+  function tryTicker(t) {
+    document.getElementById('ticker').value = t;
+    loadBriefing();
+  }
+
+  document.getElementById('ticker').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loadBriefing();
+  });
+
+  // Light-touch markdown: **bold** only. Preserves everything else as text.
+  function renderMarkdown(text) {
+    const escaped = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    return escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  }
+
+  function showStatus(html, isError = false) {
+    const el = document.getElementById('status');
+    el.innerHTML = html ? `<div class="${isError ? 'error' : 'loading'}">${html}</div>` : '';
+  }
+
+  async function loadBriefing() {
+    const ticker = document.getElementById('ticker').value.trim().toUpperCase();
+    if (!ticker) return;
+
+    document.getElementById('go-btn').disabled = true;
+    document.getElementById('briefing-container').innerHTML = '';
+    document.getElementById('qa-container').innerHTML = '';
+    showStatus(`Fetching ${ticker}'s 10-K and generating briefing (this takes ~20-30s)`);
+
+    try {
+      const res = await fetch('/briefing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticker }),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        showStatus(data.error, true);
+        return;
+      }
+
+      showStatus('');
+      currentTicker = data.ticker;
+      renderBriefing(data);
+      renderQA();
+    } catch (err) {
+      showStatus(`Network error: ${err.message}`, true);
+    } finally {
+      document.getElementById('go-btn').disabled = false;
+    }
+  }
+
+  function renderBriefing(data) {
+    const b = data.briefing;
+    const sections = [];
+    if (b.pitch) sections.push(['What they do', b.pitch]);
+    if (b.mdna) sections.push(['How they\'re doing', b.mdna]);
+    if (b.risks) sections.push(['Top risks', b.risks]);
+
+    const html = `
+      <div class="briefing">
+        <h2>${data.company_name} (${data.ticker})</h2>
+        <div class="filing-info">Latest 10-K filed ${data.filing_date}</div>
+        ${sections.map(([title, content]) => `
+          <section>
+            <h3>${title}</h3>
+            <div class="content">${renderMarkdown(content)}</div>
+          </section>
+        `).join('')}
+      </div>
+    `;
+    document.getElementById('briefing-container').innerHTML = html;
+  }
+
+  function renderQA() {
+    const html = `
+      <div class="qa">
+        <h2>Ask a follow-up question</h2>
+        <div class="suggestions">
+          <button onclick="askQuestion('Who are their main competitors?')">Who are their main competitors?</button>
+          <button onclick="askQuestion('What are they most excited about for the future?')">What are they excited about?</button>
+          <button onclick="askQuestion('How do they make most of their money?')">How do they make most of their money?</button>
+        </div>
+        <div class="search-row">
+          <input type="text" id="question" placeholder="Ask anything about this company's filings...">
+          <button onclick="askQuestion()">Ask</button>
+        </div>
+        <div id="answer-container"></div>
+      </div>
+    `;
+    document.getElementById('qa-container').innerHTML = html;
+    document.getElementById('question').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') askQuestion();
+    });
+  }
+
+  async function askQuestion(preset) {
+    const input = document.getElementById('question');
+    const question = preset || input.value.trim();
+    if (!question) return;
+    if (preset) input.value = preset;
+
+    const container = document.getElementById('answer-container');
+    container.innerHTML = '<div class="loading">Thinking</div>';
+
+    try {
+      const res = await fetch('/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticker: currentTicker, question }),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        container.innerHTML = `<div class="error">${data.error}</div>`;
+        return;
+      }
+
+      const sourcesHtml = data.sources.map(s => `
+        <div class="source-item">
+          <span class="tag">${s.section}</span>
+          <div>${s.excerpt.replace(/</g, '&lt;')}</div>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="answer">${renderMarkdown(data.answer)}</div>
+        <details class="sources">
+          <summary>Sources (${data.sources.length})</summary>
+          ${sourcesHtml}
+        </details>
+      `;
+    } catch (err) {
+      container.innerHTML = `<div class="error">Network error: ${err.message}</div>`;
+    }
+  }
+</script>
+</body>
+</html>
